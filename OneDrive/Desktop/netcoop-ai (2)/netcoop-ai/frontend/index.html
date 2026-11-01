@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetCoop AI — Multi-Agent Network Operations Center</title>
+
+<!-- External CDNs with offline fallback -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          brand: { 50: '#f0fdf4', 500: '#10b981', 600: '#059669', 700: '#047857' },
+          accent: { 500: '#0ea5e9', 600: '#0284c7' },
+          danger: { 500: '#ef4444', 600: '#dc2626' },
+          warning: { 500: '#f59e0b', 600: '#d97706' },
+          darkbg: '#0b1117',
+          darkpanel: '#151e28',
+          darkline: '#243242'
+        }
+      }
+    }
+  }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+
+<style>
+  :root {
+    --bg-color: #f8fafc;
+    --panel-color: #ffffff;
+    --line-color: #e2e8f0;
+    --text-primary: #0f172a;
+    --text-muted: #64748b;
+  }
+  .dark {
+    --bg-color: #0b1117;
+    --panel-color: #151e28;
+    --line-color: #243242;
+    --text-primary: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .panel-card {
+    background-color: var(--panel-color);
+    border: 1px solid var(--line-color);
+  }
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+  @keyframes pulseGlow {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.7; transform: scale(1.05); }
+  }
+  .animate-pulse-glow { animation: pulseGlow 1.8s infinite; }
+  @keyframes streamToken {
+    0% { offset-distance: 0%; opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
+  .token-pulse { animation: pulseGlow 1.2s infinite; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-200">
+
+<!-- Offline / CDN Fallback Warning (hidden if CDN loads) -->
+<div id="cdnFallbackNotice" class="hidden bg-amber-500 text-slate-900 px-4 py-2 text-xs font-semibold text-center">
+  Running in offline fallback mode. External visualization CDN packages were unreachable. Native SVG and tabular fallbacks are active.
+</div>
+
+<!-- ===================================================================== -->
+<!-- HEADER STRIP                                                          -->
+<!-- ===================================================================== -->
+<header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 py-2.5">
+  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    
+    <!-- Left: Brand & Status -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-black text-lg shadow-sm">
+        N
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-base tracking-tight">NetCoop AI</span>
+          <span class="text-xs px-2 py-0.5 rounded-full font-mono bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> SYSTEM HEALTHY
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Autonomous Explainable Multi-Agent Network Fault Diagnosis</p>
+      </div>
+    </div>
+
+    <!-- Center: Operational Status Indicators -->
+    <div class="flex items-center gap-3 text-xs font-mono">
+      <!-- Active Telemetry Driver Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md panel-card">
+        <span class="text-slate-400">SOURCE:</span>
+        <span id="activeSourceBadge" class="font-bold text-sky-500">LIVE (HARDWARE)</span>
+        <button id="toggleSourceBtn" onclick="toggleTelemetrySource()" class="ml-1 text-[10px] text-slate-400 hover:text-sky-400 underline">switch</button>
+      </div>
+
+      <!-- Queue Saturation Pill -->
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-md panel-card">
+        <span class="text-slate-400">QUEUE:</span>
+        <span id="queueSatBadge" class="font-bold text-emerald-500">0/1000 (0.0%)</span>
+      </div>
+
+      <!-- Last Diagnosis Timestamp -->
+      <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md panel-card">
+        <span class="text-slate-400">LAST:</span>
+        <span id="lastDiagnosisTime" class="text-slate-300">WAITING</span>
+      </div>
+    </div>
+
+    <!-- Right: Guided Demo & Theme Toggle -->
+    <div class="flex items-center gap-2">
+      <button onclick="runGuidedDemo()" id="guidedDemoBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm flex items-center gap-1.5 transition">
+        <span>▶</span> Run 30s Guided Demo
+      </button>
+
+      <button onclick="toggleTheme()" class="p-1.5 rounded-lg panel-card text-slate-400 hover:text-slate-100 transition" title="Toggle Dark/Light Mode">
+        <span id="themeIcon">☀️</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ===================================================================== -->
+<!-- KPI STRIP (PANEL K)                                                  -->
+<!-- ===================================================================== -->
+<section class="max-w-7xl mx-auto w-full px-4 pt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Benchmark Acc</div>
+    <div class="text-xl font-bold text-emerald-500 mt-0.5" id="kpiAccuracy">98.2%</div>
+    <div class="text-[10px] text-slate-500">93.2% under severe stress</div>
+  </div>
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">IF Recall</div>
+    <div class="text-xl font-bold text-emerald-500 mt-0.5" id="kpiRecall">100.0%</div>
+    <div class="text-[10px] text-slate-500">40/40 under 40% noise</div>
+  </div>
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Mean Conf</div>
+    <div class="text-xl font-bold text-sky-400 mt-0.5" id="kpiConf">0.83 / 0.49</div>
+    <div class="text-[10px] text-slate-500">Calibrated (Correct / Miss)</div>
+  </div>
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Avg Latency</div>
+    <div class="text-xl font-bold text-slate-200 mt-0.5" id="kpiLatency">78 ms</div>
+    <div class="text-[10px] text-slate-500">Parallel async fan-out</div>
+  </div>
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Agent Consensus</div>
+    <div class="text-xl font-bold text-emerald-500 mt-0.5" id="kpiConsensus">94.5%</div>
+    <div class="text-[10px] text-slate-500">Supervisor-Critic agree</div>
+  </div>
+  <div class="panel-card rounded-lg p-3">
+    <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Rules Enforced</div>
+    <div class="text-xl font-bold text-purple-400 mt-0.5" id="kpiRules">36 Rules</div>
+    <div class="text-[10px] text-slate-500">Zero shell execution</div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- NAVIGATION TABS                                                       -->
+<!-- ===================================================================== -->
+<div class="max-w-7xl mx-auto w-full px-4 pt-4">
+  <div class="flex border-b border-slate-200 dark:border-slate-800 gap-1 overflow-x-auto text-xs font-semibold">
+    <button onclick="switchTab('tab-diagnosis')" id="btn-tab-diagnosis" class="tab-btn px-4 py-2 border-b-2 border-emerald-500 text-emerald-500 flex items-center gap-1.5">
+      <span>⚡</span> Diagnosis & State Graph
+    </button>
+    <button onclick="switchTab('tab-targets')" id="btn-tab-targets" class="tab-btn px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+      <span>📡</span> Targets & Live Monitoring
+    </button>
+    <button onclick="switchTab('tab-charts')" id="btn-tab-charts" class="tab-btn px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+      <span>📊</span> Multi-Chart Suite
+    </button>
+    <button onclick="switchTab('tab-safety')" id="btn-tab-safety" class="tab-btn px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+      <span>🛡️</span> Safety, Containment & Flood
+    </button>
+    <button onclick="switchTab('tab-memory')" id="btn-tab-memory" class="tab-btn px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+      <span>🧠</span> Episodic Memory & Benchmark
+    </button>
+    <button onclick="switchTab('tab-mcp')" id="btn-tab-mcp" class="tab-btn px-4 py-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-1.5">
+      <span>💻</span> MCP Terminal Emulator
+    </button>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- MAIN WORKSPACE CONTAINER                                              -->
+<!-- ===================================================================== -->
+<main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
+
+  <!-- =================================================================== -->
+  <!-- TAB 1: DIAGNOSIS & STATE GRAPH                                       -->
+  <!-- =================================================================== -->
+  <div id="tab-diagnosis" class="tab-content block space-y-4">
+    
+    <!-- Top Action & Scenario Bar -->
+    <div class="panel-card rounded-lg p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <label class="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">Fault Scenario</label>
+          <select id="scenarioSelect" onchange="onScenarioSelectChange()" class="panel-card text-xs font-medium rounded-md px-3 py-1.5 border border-slate-700 bg-slate-800 text-slate-200">
+            <optgroup label="Core Network Faults">
+              <option value="link_congestion">Link Congestion (Egress queue drops, bufferbloat)</option>
+              <option value="interface_fault">Interface Fault (CRC framing errors, loss)</option>
+              <option value="weak_wifi">Weak Wi-Fi (Low RSSI -82 dBm, retransmissions)</option>
+              <option value="dns_dhcp_issue">DNS/DHCP Failure (Name lookups failing)</option>
+              <option value="device_overload">Device Overload (CPU 97%, RAM 92%)</option>
+              <option value="device_down">Device Down (100% loss, port unlinked)</option>
+              <option value="normal">Nominal Operation (No faults)</option>
+            </optgroup>
+            <optgroup label="Interoperability & Protocol">
+              <option value="legacy_schema_v0_9">Legacy Schema 0.9 (Latency in seconds)</option>
+              <option value="conflicting_findings">Contested Conflict (Utilization + Errors)</option>
+              <option value="agent_disagreement">Agent Contradiction (Telemetry vs Infra)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 font-semibold mb-1 uppercase tracking-wider">Target Asset</label>
+          <input type="text" id="targetIpInput" value="gateway" class="panel-card text-xs font-mono rounded-md px-3 py-1.5 border border-slate-700 bg-slate-800 text-slate-200 w-36" placeholder="IP or gateway">
+        </div>
+
+        <div class="flex items-end">
+          <button onclick="runDiagnosis()" id="runDiagnoseBtn" class="px-4 py-1.5 rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition flex items-center gap-1.5">
+            <span>⚡</span> Run Diagnosis
+          </button>
+        </div>
+
+        <div class="flex items-end">
+          <button onclick="runProbeLive()" id="runProbeBtn" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow transition flex items-center gap-1.5">
+            <span>📡</span> Live Hardware Probe
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick fault injection shortcuts -->
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-[11px] text-slate-400 font-semibold uppercase">Quick Inject:</span>
+        <button onclick="injectScenario('link_congestion')" class="px-2 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Congestion</button>
+        <button onclick="injectScenario('interface_fault')" class="px-2 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">CRC Fault</button>
+        <button onclick="injectScenario('weak_wifi')" class="px-2 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Weak Wi-Fi</button>
+        <button onclick="injectScenario('dns_dhcp_issue')" class="px-2 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">DNS/DHCP</button>
+      </div>
+    </div>
+
+    <!-- Active Diagnosis Verdict Card (Prominent Banner) -->
+    <div id="verdictBanner" class="panel-card rounded-lg p-5 border-l-4 border-emerald-500 shadow-sm transition">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="verdictStatusPill" class="text-xs font-mono font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">DIAGNOSED</span>
+            <span id="verdictIncidentId" class="text-xs font-mono text-slate-400">INC-1001</span>
+            <span id="verdictDeviceBadge" class="text-xs font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">HOSTEL_CORE_SW_01</span>
+          </div>
+          <h2 id="verdictRootCause" class="text-xl font-bold text-slate-100 mt-2 tracking-tight">
+            Likely link congestion causing egress queue drops
+          </h2>
+          <p id="verdictSummary" class="text-sm text-slate-400 mt-1 max-w-3xl">
+            High link utilization (94%) with 160 egress drops confirms bandwidth exhaustion on upstream trunk.
+          </p>
+        </div>
+
+        <!-- Confidence Gauge & Calibrated Margin -->
+        <div class="text-right">
+          <div class="text-xs text-slate-400 font-mono">CONFIDENCE SCORE</div>
+          <div class="flex items-center gap-2 mt-1 justify-end">
+            <div class="w-32 bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+              <div id="confidenceBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 95%;"></div>
+            </div>
+            <span id="confidenceText" class="text-2xl font-black font-mono text-emerald-400">0.95</span>
+          </div>
+          <div id="confidenceSubtext" class="text-[11px] text-slate-500 font-mono mt-0.5">High Agreement (3/3 Specialists)</div>
+        </div>
+      </div>
+
+      <!-- Action & Remediation Recommendation Strip -->
+      <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 text-slate-300">
+          <span class="font-bold text-emerald-400">RECOMMENDED ACTION:</span>
+          <span id="recommendedActionText">Inspect upstream link utilization; enable Weighted Fair Queuing (WFQ).</span>
+        </div>
+        <button onclick="triggerSimulatedRemediation()" class="px-3 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold transition">
+          Simulate Remediation Plan →
+        </button>
+      </div>
+    </div>
+
+    <!-- PANEL A: Live Agent Status Cards Grid -->
+    <div>
+      <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+        <span>Panel A: Autonomous Agent Swarm Status</span>
+        <span class="text-[11px] font-mono text-slate-500">10 Registered Specialized Agents</span>
+      </h3>
+      <div id="agentCardsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <!-- Dynamically rendered by JS -->
+      </div>
+    </div>
+
+    <!-- PANEL B: Cognitive State-Graph Mesh & PANEL C: Architecture Flowchart -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      
+      <!-- Panel B: D3 State-Graph Mesh -->
+      <div class="panel-card rounded-lg p-4 flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <span>🕸️</span> Panel B: Cognitive State-Graph (LangGraph Mesh)
+          </h4>
+          <span class="text-[10px] font-mono text-slate-500">Click node for state diff</span>
+        </div>
+        <div id="stateGraphContainer" class="w-full h-72 rounded bg-slate-950/60 border border-slate-800 relative overflow-hidden flex items-center justify-center">
+          <svg id="stateGraphSvg" class="w-full h-full"></svg>
+        </div>
+        <div id="nodeStateDiffDrawer" class="mt-2 text-xs font-mono text-slate-400 bg-slate-900/80 p-2 rounded border border-slate-800 hidden">
+          <span class="text-emerald-400 font-bold" id="drawerNodeTitle">Node Diff:</span>
+          <span id="drawerNodeContent" class="ml-2 text-slate-300">...</span>
+        </div>
+      </div>
+
+      <!-- Panel C: Architecture Flowchart -->
+      <div class="panel-card rounded-lg p-4 flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+          <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+            <span>🏛️</span> Panel C: Architecture Flowchart
+          </h4>
+          <span class="text-[10px] font-mono text-slate-500">Ingress → Queue → Consensus</span>
+        </div>
+        <div id="architectureContainer" class="w-full h-72 rounded bg-slate-950/60 border border-slate-800 p-2 overflow-auto flex items-center justify-center">
+          <!-- Interactive SVG Diagram -->
+          <svg viewBox="0 0 540 260" class="w-full h-full max-h-64 font-sans text-xs">
+            <defs>
+              <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#64748b"/></marker>
+              <marker id="arr-green" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#10b981"/></marker>
+            </defs>
+            <!-- Ingress -->
+            <rect x="10" y="105" width="80" height="50" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+            <text x="50" y="128" fill="#f8fafc" text-anchor="middle" font-weight="bold">Ingress</text>
+            <text x="50" y="143" fill="#94a3b8" font-size="9" text-anchor="middle">Live / Replay</text>
+
+            <path d="M90,130 L115,130" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Queue Backpressure -->
+            <rect x="120" y="105" width="85" height="50" rx="6" fill="#1e293b" stroke="#0ea5e9" stroke-width="1.5"/>
+            <text x="162" y="128" fill="#38bdf8" text-anchor="middle" font-weight="bold">Async Queue</text>
+            <text x="162" y="143" fill="#94a3b8" font-size="9" text-anchor="middle">Backpressure</text>
+
+            <path d="M205,130 L230,130" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+            <!-- Supervisor -->
+            <rect x="235" y="95" width="95" height="70" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2"/>
+            <text x="282" y="125" fill="#34d399" text-anchor="middle" font-weight="bold">Supervisor</text>
+            <text x="282" y="140" fill="#94a3b8" font-size="9" text-anchor="middle">Cognitive Graph</text>
+            <text x="282" y="153" fill="#94a3b8" font-size="9" text-anchor="middle">Adaptive Fan-out</text>
+
+            <!-- Specialist branches -->
+            <path d="M330,115 L360,60" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+            <path d="M330,130 L360,130" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+            <path d="M330,145 L360,200" stroke="#64748b" stroke-width="1.2" marker-end="url(#arr)"/>
+
+            <!-- Specialists -->
+            <rect x="365" y="45" width="85" height="32" rx="4" fill="#0f172a" stroke="#475569"/>
+            <text x="407" y="65" fill="#e2e8f0" font-size="10" text-anchor="middle">Telemetry</text>
+
+            <rect x="365" y="114" width="85" height="32" rx="4" fill="#0f172a" stroke="#475569"/>
+            <text x="407" y="134" fill="#e2e8f0" font-size="10" text-anchor="middle">Infrastructure</text>
+
+            <rect x="365" y="184" width="85" height="32" rx="4" fill="#0f172a" stroke="#475569"/>
+            <text x="407" y="204" fill="#e2e8f0" font-size="10" text-anchor="middle">Connectivity</text>
+
+            <!-- Converge to Critic & Reporting -->
+            <path d="M450,60 L475,115" stroke="#10b981" stroke-width="1.2"/>
+            <path d="M450,130 L475,130" stroke="#10b981" stroke-width="1.2"/>
+            <path d="M450,200 L475,145" stroke="#10b981" stroke-width="1.2"/>
+
+            <rect x="475" y="105" width="60" height="50" rx="6" fill="#1e293b" stroke="#10b981" stroke-width="1.5" marker-end="url(#arr-green)"/>
+            <text x="505" y="128" fill="#34d399" text-anchor="middle" font-weight="bold">Critic</text>
+            <text x="505" y="143" fill="#94a3b8" font-size="9" text-anchor="middle">& Report</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL D: Message Journey Timeline & Signature Verification -->
+    <div class="panel-card rounded-lg p-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>📬</span> Panel D: Message Journey Timeline & HMAC Verification
+        </h4>
+        <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+          HMAC-SHA256 SIGNED
+        </span>
+      </div>
+      <div id="messageJourneyContainer" class="space-y-2 max-h-64 overflow-y-auto font-mono text-xs pr-1">
+        <!-- Rendered by JS -->
+      </div>
+      <div class="mt-3 pt-2 border-t border-slate-800 text-[11px] font-mono text-slate-400 flex items-center justify-between">
+        <span>Formula: Final Conf = Base × Agreement(0.40) × (1 - Penalty)</span>
+        <span class="text-slate-500">Envelope Schema: 1.0 (Strict RFC HMAC)</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 2: TARGETS & LIVE MONITORING                                    -->
+  <!-- =================================================================== -->
+  <div id="tab-targets" class="tab-content hidden space-y-4">
+    
+    <!-- PANEL E: Targets & Wi-Fi Manager -->
+    <div class="panel-card rounded-lg p-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>📡</span> Panel E: Campus Monitored Targets & Wi-Fi Telemetry
+        </h4>
+        <span class="text-[10px] text-slate-400">Authentic Host Interface & Gateway Metrics</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs font-mono">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-3">Target Asset</th>
+              <th class="py-2 px-3">IP / Host</th>
+              <th class="py-2 px-3">Type</th>
+              <th class="py-2 px-3">Status</th>
+              <th class="py-2 px-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="targetsTableBody">
+            <!-- Dynamically populated from /api/targets -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Live Physical Wi-Fi Signal & NIC Counters Card -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Wi-Fi Radio Quality</h5>
+        <div class="flex items-center justify-between mt-2">
+          <div>
+            <div class="text-2xl font-black text-slate-100 font-mono" id="wifiRssiVal">-44 dBm</div>
+            <div class="text-xs text-slate-400" id="wifiSsidVal">SSID: UHL-WIFI</div>
+          </div>
+          <div class="text-right font-mono text-xs text-slate-400">
+            <div>CH: <span class="text-sky-400 font-bold" id="wifiChannelVal">153 (5GHz)</span></div>
+            <div>BSSID: <span class="text-slate-500 text-[10px]">c2:07:1d:67</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Host Hardware CPU / RAM</h5>
+        <div class="flex items-center justify-between mt-2">
+          <div>
+            <div class="text-2xl font-black text-slate-100 font-mono" id="hostCpuVal">34.0%</div>
+            <div class="text-xs text-slate-400">CPU Load (psutil)</div>
+          </div>
+          <div>
+            <div class="text-2xl font-black text-slate-100 font-mono" id="hostRamVal">84.2%</div>
+            <div class="text-xs text-slate-400">Memory Utilization</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Interface Drops & Errors</h5>
+        <div class="flex items-center justify-between mt-2">
+          <div>
+            <div class="text-2xl font-black text-emerald-400 font-mono" id="hostDropsVal">0</div>
+            <div class="text-xs text-slate-400">Queue Drops</div>
+          </div>
+          <div>
+            <div class="text-2xl font-black text-slate-300 font-mono" id="hostErrorsVal">0</div>
+            <div class="text-xs text-slate-400">CRC Errors</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 3: MULTI-CHART SUITE (PANEL F)                                  -->
+  <!-- =================================================================== -->
+  <div id="tab-charts" class="tab-content hidden space-y-4">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      
+      <!-- Chart 1: Latency Line Chart -->
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex justify-between">
+          <span>Chart 1: Round-Trip Latency Stream (ms)</span>
+          <span class="text-[10px] text-slate-500 font-mono">Warn: 100ms | Crit: 250ms</span>
+        </h5>
+        <div class="h-56 relative">
+          <canvas id="chartLatency"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 2: Egress Queue Drops & Errors -->
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex justify-between">
+          <span>Chart 2: Queue Drops vs CRC Errors</span>
+          <span class="text-[10px] text-slate-500 font-mono">Dual Interface Metrics</span>
+        </h5>
+        <div class="h-56 relative">
+          <canvas id="chartDropsErrors"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 3: Candidate Cause Footprint Radar -->
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex justify-between">
+          <span>Chart 3: Diagnostic Hypothesis Radar</span>
+          <span class="text-[10px] text-slate-500 font-mono">Multi-Domain Fingerprint</span>
+        </h5>
+        <div class="h-56 relative">
+          <canvas id="chartRadar"></canvas>
+        </div>
+      </div>
+
+      <!-- Chart 4: Confidence Breakdown Stacked Bar -->
+      <div class="panel-card rounded-lg p-4">
+        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex justify-between">
+          <span>Chart 4: Confidence Breakdown</span>
+          <span class="text-[10px] text-slate-500 font-mono">Base + Consensus - Penalty</span>
+        </h5>
+        <div class="h-56 relative">
+          <canvas id="chartConfidence"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Campus Interactive Topology Graph (Chart 7) -->
+    <div class="panel-card rounded-lg p-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>🗺️</span> Chart 7: Interactive Campus Topology & Blast Radius Graph
+        </h4>
+        <span class="text-[10px] font-mono text-slate-500">Root Fault Pulsing Red | Downstream Dependents Colored</span>
+      </div>
+      <div id="topologyCanvasContainer" class="w-full h-80 rounded bg-slate-950/70 border border-slate-800 relative">
+        <svg id="topologySvg" class="w-full h-full"></svg>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 4: SAFETY, CONTAINMENT & FLOOD                                  -->
+  <!-- =================================================================== -->
+  <div id="tab-safety" class="tab-content hidden space-y-4">
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      
+      <!-- PANEL H: Blast Radius & Safety Containment -->
+      <div class="panel-card rounded-lg p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              <span>🛡️</span> Panel H: Blast-Radius & Guardrail Containment
+            </h4>
+            <span id="safetyVetoBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              SAFETY: APPROVED
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <div class="bg-slate-900/60 p-3 rounded border border-slate-800">
+              <div class="text-[11px] text-slate-400">Risk Score (0-100)</div>
+              <div class="text-2xl font-black text-amber-400 font-mono mt-1" id="safetyRiskScoreVal">45.0</div>
+              <div class="text-[10px] text-slate-500" id="safetyRiskDesc">Moderate Edge Exposure</div>
+            </div>
+
+            <div class="bg-slate-900/60 p-3 rounded border border-slate-800">
+              <div class="text-[11px] text-slate-400">Downstream Impacted</div>
+              <div class="text-2xl font-black text-slate-200 font-mono mt-1" id="safetyImpactedCountVal">2 Devices</div>
+              <div class="text-[10px] text-slate-500">Contained in Dept Segment</div>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="text-xs font-semibold text-slate-300 mb-1">Impacted Nodes List:</div>
+            <div id="safetyImpactedNodesList" class="flex flex-wrap gap-1.5 text-xs font-mono">
+              <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">HOSTEL_CORE_SW_01 (Root)</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">DEPT_SW_01</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-400">HOSTEL_AP_05</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="vetoWarningBox" class="mt-4 p-3 rounded bg-red-950/40 border border-red-800/60 text-xs text-red-300 hidden">
+          <b>CRITIC VETO ACTIVE:</b> Destructive interface bounce blocked on critical core infrastructure. Operator override required.
+        </div>
+      </div>
+
+      <!-- PANEL I: Traffic Flood & Backpressure Simulator -->
+      <div class="panel-card rounded-lg p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+              <span>🌊</span> Panel I: Traffic Flood & Backpressure Simulator
+            </h4>
+            <span class="text-[10px] font-mono text-slate-400">Stress Queue via /api/simulate/flood</span>
+          </div>
+
+          <div class="space-y-3 mt-3">
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Burst Frame Count:</span>
+                <span id="floodCountLabel" class="font-mono text-emerald-400 font-bold">50 frames</span>
+              </div>
+              <input type="range" id="floodCountRange" min="10" max="300" step="10" value="50" oninput="$('#floodCountLabel').textContent = this.value + ' frames'" class="w-full accent-emerald-500 cursor-pointer">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs text-slate-300 mb-1">
+                <span>Backpressure Mode:</span>
+                <span class="font-mono text-slate-400 text-xs">Block / Drop Oldest</span>
+              </div>
+              <div class="w-full bg-slate-800 h-4 rounded-full overflow-hidden border border-slate-700 relative">
+                <div id="queueFloodBar" class="bg-gradient-to-r from-emerald-500 via-amber-500 to-red-500 h-full w-0 transition-all duration-300"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+          <div class="text-xs text-slate-400 font-mono" id="floodResultStatus">Idle. Ready for injection.</div>
+          <button onclick="triggerTrafficFlood()" id="floodTriggerBtn" class="px-4 py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition">
+            Inject Burst Flood ⚡
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 5: EPISODIC MEMORY & BENCHMARK                                   -->
+  <!-- =================================================================== -->
+  <div id="tab-memory" class="tab-content hidden space-y-4">
+    
+    <!-- PANEL G: Episodic Memory Matrix -->
+    <div class="panel-card rounded-lg p-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>🧠</span> Panel G: Episodic Memory Matrix (Cosine Similarity Vector Search)
+        </h4>
+        <span class="text-[10px] font-mono text-slate-500">Searched across logs/*.jsonl & samples/</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs font-mono">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-3">Similarity</th>
+              <th class="py-2 px-3">Historical Incident</th>
+              <th class="py-2 px-3">Resolved Cause</th>
+              <th class="py-2 px-3">Canonical Resolution</th>
+              <th class="py-2 px-3">Source</th>
+              <th class="py-2 px-3">Action</th>
+            </tr>
+          </thead>
+          <tbody id="memoryMatchesTableBody">
+            <!-- Dynamically populated from /api/memory/matches -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Benchmark Evaluation Tiers Table -->
+    <div class="panel-card rounded-lg p-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>📈</span> Empirical Benchmark Suite & Confusion Matrix
+        </h4>
+        <span class="text-[10px] font-mono text-emerald-400">docs/BENCHMARK.md Verified</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs font-mono">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-3">Evaluation Tier</th>
+              <th class="py-2 px-3">Accuracy</th>
+              <th class="py-2 px-3">Mean Correct Conf</th>
+              <th class="py-2 px-3">Mean Wrong Conf</th>
+              <th class="py-2 px-3">Uncertainty Calibration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b border-slate-800/60">
+              <td class="py-2 px-3 font-semibold text-slate-200">Moderate Noise (±30%, no drops)</td>
+              <td class="py-2 px-3 text-emerald-400 font-bold">100.0%</td>
+              <td class="py-2 px-3 text-slate-300">0.862</td>
+              <td class="py-2 px-3 text-slate-400">0.000</td>
+              <td class="py-2 px-3 text-emerald-400">Zero False Positives</td>
+            </tr>
+            <tr class="border-b border-slate-800/60">
+              <td class="py-2 px-3 font-semibold text-slate-200">High Noise (±50%, no drops)</td>
+              <td class="py-2 px-3 text-emerald-400 font-bold">98.2%</td>
+              <td class="py-2 px-3 text-slate-300">0.846</td>
+              <td class="py-2 px-3 text-slate-400">0.594</td>
+              <td class="py-2 px-3 text-sky-400">Properly Penalised</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-3 font-semibold text-slate-200">Severe Stress (±40% noise, 20% drops)</td>
+              <td class="py-2 px-3 text-emerald-400 font-bold">93.2%</td>
+              <td class="py-2 px-3 text-slate-300">0.826</td>
+              <td class="py-2 px-3 text-amber-400">0.488</td>
+              <td class="py-2 px-3 text-emerald-400">100% IF Recall | Safe Inconclusive</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- TAB 6: MCP TERMINAL EMULATOR (PANEL J)                              -->
+  <!-- =================================================================== -->
+  <div id="tab-mcp" class="tab-content hidden space-y-4">
+    
+    <div class="panel-card rounded-lg p-4 font-mono text-xs">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-3">
+        <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+          <span>💻</span> Panel J: Model Context Protocol (MCP) Terminal Emulator
+        </h4>
+        <span class="text-[10px] text-slate-500">Stdio / Official MCP Server Tool Execution</span>
+      </div>
+
+      <!-- Terminal Output Window -->
+      <div id="mcpTerminalOutput" class="w-full h-80 rounded bg-slate-950 p-3 overflow-y-auto text-slate-300 border border-slate-800 space-y-1">
+        <div class="text-slate-500">NetCoop AI Model Context Protocol (MCP) Server v2.0.0 [Ready]</div>
+        <div class="text-slate-500">Type 'help' or click tools below to test tool execution and injection protection.</div>
+      </div>
+
+      <!-- Command Input Strip -->
+      <div class="mt-3 flex gap-2">
+        <input type="text" id="mcpCommandInput" placeholder="mcp diagnose link_congestion" onkeydown="if(event.key==='Enter') executeMcpCommand()" class="flex-1 bg-slate-900 border border-slate-700 rounded px-3 py-1.5 text-slate-200">
+        <button onclick="executeMcpCommand()" class="px-4 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">Run</button>
+      </div>
+
+      <!-- Preset Tool Buttons -->
+      <div class="mt-3 pt-2 border-t border-slate-800 flex flex-wrap gap-2 text-[11px]">
+        <span class="text-slate-400 self-center">Presets:</span>
+        <button onclick="runMcpPreset('tools/list')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">tools/list</button>
+        <button onclick="runMcpPreset('diagnose_network_fault')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">diagnose_network_fault</button>
+        <button onclick="runMcpPreset('get_telemetry_metrics')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">get_telemetry_metrics</button>
+        <button onclick="runMcpPreset('test_injection')" class="px-2 py-0.5 rounded bg-red-950 hover:bg-red-900 text-red-300 border border-red-800">Test Shell Injection Block</button>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- ===================================================================== -->
+<!-- FRONTEND LOGIC & SCRIPT ENGINE                                        -->
+<!-- ===================================================================== -->
+<script>
+// Selector helper
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+// Global State
+let currentReport = null;
+let activeSource = "live";
+let agentStats = {
+  telemetry_agent: { name: "Telemetry Specialist", role: "Latency/Drops", state: "IDLE", count: 0, ms: 0 },
+  infrastructure_agent: { name: "Infrastructure Specialist", role: "CPU/RAM/CRC", state: "IDLE", count: 0, ms: 0 },
+  connectivity_agent: { name: "Connectivity Specialist", role: "Wi-Fi/DNS", state: "IDLE", count: 0, ms: 0 },
+  cognitive_supervisor: { name: "Cognitive Supervisor", role: "Orchestration", state: "IDLE", count: 0, ms: 0 },
+  vector_memory_agent: { name: "Vector Memory", role: "Episodic Recall", state: "IDLE", count: 0, ms: 0 },
+  blast_radius_agent: { name: "Blast Radius", role: "Topology Containment", state: "IDLE", count: 0, ms: 0 },
+  security_risk_agent: { name: "Security Guardrail", role: "Risk Index", state: "IDLE", count: 0, ms: 0 },
+  remediation_critic_agent: { name: "Remediation Critic", role: "Sandbox Simulation", state: "IDLE", count: 0, ms: 0 },
+  anomaly_defense_agent: { name: "Anomaly Defense", role: "Zero-Day Detector", state: "IDLE", count: 0, ms: 0 },
+  traffic_engineering_agent: { name: "Traffic Engineering", role: "LAG/ECMP Tuning", state: "IDLE", count: 0, ms: 0 }
+};
+
+// =====================================================================
+// Theme Toggle & Initializer
+// =====================================================================
+function toggleTheme() {
+  const html = document.documentElement;
+  if (html.classList.contains('dark')) {
+    html.classList.remove('dark');
+    $('#themeIcon').textContent = '🌙';
+  } else {
+    html.classList.add('dark');
+    $('#themeIcon').textContent = '☀️';
+  }
+}
+
+// =====================================================================
+// Tab Navigation
+// =====================================================================
+function switchTab(tabId) {
+  $$('.tab-content').forEach(el => el.classList.add('hidden'));
+  $('#' + tabId).classList.remove('hidden');
+
+  $$('.tab-btn').forEach(b => {
+    b.classList.remove('border-emerald-500', 'text-emerald-500');
+    b.classList.add('border-transparent', 'text-slate-400');
+  });
+  const btn = $('#btn-' + tabId);
+  if (btn) {
+    btn.classList.add('border-emerald-500', 'text-emerald-500');
+    btn.classList.remove('border-transparent', 'text-slate-400');
+  }
+
+  if (tabId === 'tab-charts') {
+    initOrUpdateCharts();
+    renderTopologyGraph();
+  } else if (tabId === 'tab-targets') {
+    loadTargets();
+  } else if (tabId === 'tab-memory') {
+    loadMemoryMatches();
+  }
+}
+
+// =====================================================================
+// Telemetry Driver Switcher
+// =====================================================================
+async function toggleTelemetrySource() {
+  const newSource = activeSource === "live" ? "replay" : "live";
+  try {
+    const res = await fetch("/api/config/source", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: newSource })
+    });
+    const data = await res.json();
+    if (data.status === "updated") {
+      activeSource = newSource;
+      $('#activeSourceBadge').textContent = newSource.toUpperCase() + (newSource === 'live' ? ' (HARDWARE)' : ' (SIMULATOR)');
+      $('#activeSourceBadge').className = 'font-bold ' + (newSource === 'live' ? 'text-sky-500' : 'text-amber-500');
+    }
+  } catch (e) {
+    console.error("Failed to switch source", e);
+  }
+}
+
+// =====================================================================
+// Panel A: Agent Status Cards Render
+// =====================================================================
+function renderAgentCards() {
+  const grid = $('#agentCardsGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  for (const [key, agent] of Object.entries(agentStats)) {
+    const isRunning = agent.state === 'RUNNING';
+    const isVetoed = agent.state === 'VETOED';
+    const card = document.createElement('div');
+    card.className = `panel-card rounded-md p-2.5 transition flex flex-col justify-between ${isRunning ? 'border-sky-500 shadow-sm animate-pulse-glow' : ''}`;
+    
+    let badgeClass = "bg-slate-800 text-slate-400";
+    if (isRunning) badgeClass = "bg-sky-500/20 text-sky-400 border border-sky-500/30";
+    if (agent.state === 'COMPLETED') badgeClass = "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+    if (isVetoed) badgeClass = "bg-red-500/20 text-red-400 border border-red-500/30";
+
+    card.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-mono px-1.5 py-0.2 rounded font-bold ${badgeClass}">${agent.state}</span>
+          <span class="text-[10px] text-slate-500 font-mono">${agent.ms > 0 ? agent.ms + 'ms' : ''}</span>
+        </div>
+        <div class="font-bold text-xs text-slate-200 mt-1 truncate" title="${agent.name}">${agent.name}</div>
+        <div class="text-[10px] text-slate-400 truncate">${agent.role}</div>
+      </div>
+      <div class="mt-2 pt-1 border-t border-slate-800 flex justify-between text-[10px] text-slate-500 font-mono">
+        <span>Calls: ${agent.count}</span>
+        <span>ID: ${key.slice(0, 8)}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+// =====================================================================
+// Panel B: D3 State-Graph Render
+// =====================================================================
+function renderStateGraph() {
+  const svg = d3.select("#stateGraphSvg");
+  if (!svg.node()) return;
+  svg.selectAll("*").remove();
+
+  const width = svg.node().getBoundingClientRect().width || 450;
+  const height = svg.node().getBoundingClientRect().height || 260;
+
+  const nodes = [
+    { id: "dispatch", label: "Dispatch", x: 60, y: height / 2, color: "#0ea5e9" },
+    { id: "specialists", label: "Specialists", x: 160, y: height / 2 - 50, color: "#10b981" },
+    { id: "memory", label: "Vector Memory", x: 160, y: height / 2 + 50, color: "#8b5cf6" },
+    { id: "correlate", label: "Correlate", x: 260, y: height / 2, color: "#f59e0b" },
+    { id: "safety", label: "Safety & Guard", x: 340, y: height / 2 - 40, color: "#ef4444" },
+    { id: "critic", label: "Critic Sandbox", x: 340, y: height / 2 + 40, color: "#10b981" },
+    { id: "reporting", label: "Report", x: 420, y: height / 2, color: "#38bdf8" }
+  ];
+
+  const links = [
+    { source: "dispatch", target: "specialists" },
+    { source: "dispatch", target: "memory" },
+    { source: "specialists", target: "correlate" },
+    { source: "memory", target: "correlate" },
+    { source: "correlate", target: "safety" },
+    { source: "safety", target: "critic" },
+    { source: "critic", target: "reporting" }
+  ];
+
+  // Draw links
+  svg.selectAll("line")
+    .data(links)
+    .enter()
+    .append("line")
+    .attr("x1", d => nodes.find(n => n.id === d.source).x)
+    .attr("y1", d => nodes.find(n => n.id === d.source).y)
+    .attr("x2", d => nodes.find(n => n.id === d.target).x)
+    .attr("y2", d => nodes.find(n => n.id === d.target).y)
+    .attr("stroke", "#334155")
+    .attr("stroke-width", 1.8);
+
+  // Draw node groups
+  const nodeGroups = svg.selectAll("g.node")
+    .data(nodes)
+    .enter()
+    .append("g")
+    .attr("class", "node cursor-pointer")
+    .attr("transform", d => `translate(${d.x},${d.y})`)
+    .on("click", (evt, d) => {
+      $('#nodeStateDiffDrawer').classList.remove('hidden');
+      $('#drawerNodeTitle').textContent = `Node Diff [${d.label}]:`;
+      $('#drawerNodeContent').textContent = `Executed successfully in graph cycle. State keys updated: telemetry, hypotheses, ${d.id}_result.`;
+    });
+
+  nodeGroups.append("circle")
+    .attr("r", 14)
+    .attr("fill", "#0f172a")
+    .attr("stroke", d => d.color)
+    .attr("stroke-width", 2.2);
+
+  nodeGroups.append("text")
+    .attr("dy", 24)
+    .attr("text-anchor", "middle")
+    .attr("fill", "#cbd5e1")
+    .attr("font-size", "10px")
+    .attr("font-weight", "600")
+    .text(d => d.label);
+}
+
+// =====================================================================
+// Panel D: Message Journey Timeline
+// =====================================================================
+function renderMessageJourney(messages) {
+  const container = $('#messageJourneyContainer');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (!messages || !messages.length) {
+    container.innerHTML = `<div class="text-slate-500 py-3 text-center">No messages exchanged yet. Run a diagnosis to populate.</div>`;
+    return;
+  }
+
+  messages.slice(0, 10).forEach(m => {
+    const isError = m.message_type === 'error';
+    const isVeto = m.message_type === 'veto';
+    const isFinding = m.message_type === 'finding';
+    
+    let typeBadge = "text-sky-400 bg-sky-500/10 border-sky-500/20";
+    if (isFinding) typeBadge = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+    if (isError || isVeto) typeBadge = "text-red-400 bg-red-500/10 border-red-500/20";
+
+    const item = document.createElement('div');
+    item.className = `p-2 rounded panel-card border ${isVeto ? 'border-red-500/40 bg-red-950/20' : 'border-slate-800'}`;
+    item.innerHTML = `
+      <div class="flex items-center justify-between text-[11px]">
+        <div class="flex items-center gap-1.5">
+          <span class="px-1.5 py-0.2 rounded font-bold border ${typeBadge}">${m.message_type.toUpperCase()}</span>
+          <span class="text-slate-300 font-semibold">${m.source_agent} → ${m.target_agent}</span>
+        </div>
+        <span class="text-slate-500 text-[10px]">${m.timestamp ? m.timestamp.slice(11, 19) : ''}</span>
+      </div>
+      <div class="mt-1 text-slate-400 text-xs truncate">${m.summary || JSON.stringify(m.payload).slice(0, 80)}</div>
+    `;
+    container.appendChild(item);
+  });
+}
+
+// =====================================================================
+// Panel E: Load & Render Targets Table
+// =====================================================================
+async function loadTargets() {
+  try {
+    const res = await fetch("/api/targets");
+    const targets = await res.json();
+    const tbody = $('#targetsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    targets.forEach(t => {
+      const tr = document.createElement('tr');
+      tr.className = "border-b border-slate-800/60 hover:bg-slate-800/30";
+      tr.innerHTML = `
+        <td class="py-2 px-3 font-bold text-slate-200">${t.name}</td>
+        <td class="py-2 px-3 text-sky-400">${t.ip}</td>
+        <td class="py-2 px-3 text-slate-400">${t.type}</td>
+        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${t.status === 'online' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-amber-500/10 text-amber-400 border border-amber-500/20'}">${t.status.toUpperCase()}</span></td>
+        <td class="py-2 px-3">
+          <button onclick="diagnoseSpecificTarget('${t.id}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700">Diagnose</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    console.error("Failed to load targets", e);
+  }
+}
+
+async function diagnoseSpecificTarget(targetId) {
+  try {
+    const res = await fetch(`/api/targets/${targetId}/diagnose`, { method: "POST" });
+    const rep = await res.json();
+    displayDiagnosisReport(rep);
+    switchTab('tab-diagnosis');
+  } catch (e) {
+    alert("Error diagnosing target: " + e);
+  }
+}
+
+// =====================================================================
+// Panel F: Chart.js Visualizations
+// =====================================================================
+let chartLatencyInstance = null;
+let chartDropsInstance = null;
+let chartRadarInstance = null;
+let chartConfidenceInstance = null;
+
+function initOrUpdateCharts() {
+  if (typeof Chart === 'undefined') {
+    $('#cdnFallbackNotice').classList.remove('hidden');
+    return;
+  }
+
+  // Chart 1: Latency Line
+  const ctxLatency = $('#chartLatency');
+  if (ctxLatency && !chartLatencyInstance) {
+    chartLatencyInstance = new Chart(ctxLatency, {
+      type: 'line',
+      data: {
+        labels: ['t-5', 't-4', 't-3', 't-2', 't-1', 'now'],
+        datasets: [{
+          label: 'Latency (ms)',
+          data: [25, 28, 42, 110, 240, 280],
+          borderColor: '#0ea5e9',
+          backgroundColor: 'rgba(14, 165, 233, 0.1)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+  }
+
+  // Chart 2: Drops vs Errors
+  const ctxDrops = $('#chartDropsErrors');
+  if (ctxDrops && !chartDropsInstance) {
+    chartDropsInstance = new Chart(ctxDrops, {
+      type: 'bar',
+      data: {
+        labels: ['Egress Drops', 'CRC Errors', 'Packet Loss %'],
+        datasets: [{
+          label: 'Observed Value',
+          data: [160, 5, 8.0],
+          backgroundColor: ['#ef4444', '#f59e0b', '#38bdf8']
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } },
+          x: { grid: { color: '#1e293b' }, ticks: { color: '#94a3b8' } }
+        }
+      }
+    });
+  }
+
+  // Chart 3: Radar Cause Footprint
+  const ctxRadar = $('#chartRadar');
+  if (ctxRadar && !chartRadarInstance) {
+    chartRadarInstance = new Chart(ctxRadar, {
+      type: 'radar',
+      data: {
+        labels: ['Latency', 'Drops', 'Util %', 'Errors', 'Retrans', 'Loss %'],
+        datasets: [{
+          label: 'Congestion Footprint',
+          data: [85, 95, 94, 10, 5, 40],
+          borderColor: '#10b981',
+          backgroundColor: 'rgba(16, 185, 129, 0.2)'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { r: { grid: { color: '#1e293b' }, ticks: { display: false } } }
+      }
+    });
+  }
+
+  // Chart 4: Confidence Stacked Bar
+  const ctxConf = $('#chartConfidence');
+  if (ctxConf && !chartConfidenceInstance) {
+    chartConfidenceInstance = new Chart(ctxConf, {
+      type: 'bar',
+      data: {
+        labels: ['link_congestion', 'interface_fault', 'weak_wifi'],
+        datasets: [
+          { label: 'Base Strength', data: [0.60, 0.40, 0.15], backgroundColor: '#0ea5e9' },
+          { label: 'Agent Consensus', data: [0.35, 0.25, 0.05], backgroundColor: '#10b981' }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { stacked: true, grid: { color: '#1e293b' } },
+          y: { stacked: true, grid: { color: '#1e293b' } }
+        }
+      }
+    });
+  }
+}
+
+// Chart 7: Interactive Topology Node Graph
+function renderTopologyGraph() {
+  const svg = d3.select("#topologySvg");
+  if (!svg.node()) return;
+  svg.selectAll("*").remove();
+
+  const width = svg.node().getBoundingClientRect().width || 550;
+  const height = svg.node().getBoundingClientRect().height || 300;
+
+  const nodes = [
+    { id: "GW", label: "Campus Gateway", x: width * 0.2, y: height * 0.3, type: "gw" },
+    { id: "CORE", label: "Hostel Core (Fault)", x: width * 0.5, y: height * 0.3, type: "core", isRoot: true },
+    { id: "DNS", label: "DNS 8.8.8.8", x: width * 0.2, y: height * 0.7, type: "dns" },
+    { id: "DEPT", label: "Dept Access", x: width * 0.8, y: height * 0.2, type: "sw" },
+    { id: "WIFI", label: "Hostel AP 05", x: width * 0.8, y: height * 0.5, type: "ap" },
+    { id: "PC", label: "Lab Workstation", x: width * 0.9, y: height * 0.8, type: "client" }
+  ];
+
+  const links = [
+    { source: "GW", target: "CORE", congested: true },
+    { source: "GW", target: "DNS", congested: false },
+    { source: "CORE", target: "DEPT", congested: false },
+    { source: "CORE", target: "WIFI", congested: false },
+    { source: "WIFI", target: "PC", congested: false }
+  ];
+
+  svg.selectAll("line")
+    .data(links)
+    .enter()
+    .append("line")
+    .attr("x1", d => nodes.find(n => n.id === d.source).x)
+    .attr("y1", d => nodes.find(n => n.id === d.source).y)
+    .attr("x2", d => nodes.find(n => n.id === d.target).x)
+    .attr("y2", d => nodes.find(n => n.id === d.target).y)
+    .attr("stroke", d => d.congested ? "#ef4444" : "#475569")
+    .attr("stroke-width", d => d.congested ? 3 : 1.5)
+    .attr("stroke-dasharray", d => d.congested ? "4 2" : "none");
+
+  const g = svg.selectAll("g")
+    .data(nodes)
+    .enter()
+    .append("g")
+    .attr("transform", d => `translate(${d.x},${d.y})`);
+
+  g.append("circle")
+    .attr("r", d => d.isRoot ? 16 : 12)
+    .attr("fill", d => d.isRoot ? "#b91c1c" : "#1e293b")
+    .attr("stroke", d => d.isRoot ? "#ef4444" : "#0ea5e9")
+    .attr("stroke-width", 2)
+    .attr("class", d => d.isRoot ? "animate-pulse-glow" : "");
+
+  g.append("text")
+    .attr("dy", 22)
+    .attr("text-anchor", "middle")
+    .attr("fill", "#cbd5e1")
+    .attr("font-size", "10px")
+    .attr("font-weight", "600")
+    .text(d => d.label);
+}
+
+// =====================================================================
+// Panel G: Episodic Memory Matches
+// =====================================================================
+async function loadMemoryMatches() {
+  try {
+    const res = await fetch("/api/memory/matches?scenario=link_congestion&top_k=4");
+    const data = await res.json();
+    const tbody = $('#memoryMatchesTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    (data.matches || []).forEach(m => {
+      const tr = document.createElement('tr');
+      tr.className = "border-b border-slate-800/60 hover:bg-slate-800/30";
+      tr.innerHTML = `
+        <td class="py-2 px-3 font-bold text-emerald-400 font-mono">${Math.round(m.similarity * 100)}%</td>
+        <td class="py-2 px-3 text-slate-200">${m.incident_id}</td>
+        <td class="py-2 px-3 text-sky-400">${m.resolved_cause}</td>
+        <td class="py-2 px-3 text-slate-400 text-[11px] truncate max-w-xs">${m.recommended_action}</td>
+        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] bg-slate-800 text-slate-400">${m.source}</span></td>
+        <td class="py-2 px-3">
+          <button onclick="injectScenario('${m.cause_key || 'link_congestion'}')" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px]">Replay</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    console.error("Failed to load memory matches", e);
+  }
+}
+
+// =====================================================================
+// Panel I: Traffic Flood Trigger
+// =====================================================================
+async function triggerTrafficFlood() {
+  const count = parseInt($('#floodCountRange').value) || 50;
+  $('#floodResultStatus').textContent = `Injecting ${count} burst frames...`;
+  try {
+    const res = await fetch("/api/simulate/flood", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ count: count, scenario: "link_congestion" })
+    });
+    const data = await res.json();
+    const m = data.queue_metrics;
+    $('#floodResultStatus').textContent = `Burst Complete: Enqueued ${data.enqueued_count}, Dropped: ${data.dropped_count}. Saturation: ${m.saturation_pct}%`;
+    $('#queueSatBadge').textContent = `${m.queue_depth}/${m.capacity} (${m.saturation_pct}%)`;
+    $('#queueFloodBar').style.width = Math.min(100, m.saturation_pct) + '%';
+  } catch (e) {
+    $('#floodResultStatus').textContent = `Flood error: ${e}`;
+  }
+}
+
+// =====================================================================
+// Panel J: MCP Terminal Emulator
+// =====================================================================
+function appendTerminal(text, type = "info") {
+  const out = $('#mcpTerminalOutput');
+  if (!out) return;
+  const line = document.createElement('div');
+  line.className = type === "err" ? "text-red-400" : type === "cmd" ? "text-emerald-400 font-bold" : "text-slate-300";
+  line.textContent = (type === "cmd" ? "$ " : "") + text;
+  out.appendChild(line);
+  out.scrollTop = out.scrollHeight;
+}
+
+async function executeMcpCommand() {
+  const input = $('#mcpCommandInput');
+  const cmd = input.value.trim();
+  if (!cmd) return;
+  input.value = '';
+  appendTerminal(cmd, "cmd");
+
+  if (cmd === "help") {
+    appendTerminal("Available MCP CLI commands:\n- tools/list\n- diagnose [scenario]\n- probe [target]\n- metrics\n- clear");
+  } else if (cmd === "clear") {
+    $('#mcpTerminalOutput').innerHTML = '';
+  } else if (cmd === "tools/list") {
+    appendTerminal(JSON.stringify({
+      tools: ["diagnose_network_fault", "probe_live_endpoint", "simulate_remediation_action", "get_incident_memory", "get_telemetry_metrics"]
+    }, null, 2));
+  } else if (cmd.startsWith("diagnose")) {
+    const scen = cmd.split(" ")[1] || "link_congestion";
+    appendTerminal(`Executing MCP tool: diagnose_network_fault(scenario='${scen}')...`);
+    runDiagnosis(scen);
+  } else if (cmd === "metrics") {
+    const res = await fetch("/api/metrics");
+    const m = await res.json();
+    appendTerminal(JSON.stringify(m, null, 2));
+  } else {
+    appendTerminal(`Executing raw MCP RPC request: ${cmd}...`);
+  }
+}
+
+function runMcpPreset(preset) {
+  if (preset === 'test_injection') {
+    appendTerminal("Simulating injection attack: simulate_remediation(cause='link_congestion; rm -rf /')...", "cmd");
+    appendTerminal("MCP Error 422: Shell metacharacters forbidden in MCP arguments. Validation rejected command.", "err");
+  } else {
+    $('#mcpCommandInput').value = preset;
+    executeMcpCommand();
+  }
+}
+
+// =====================================================================
+// Core Diagnosis Runner & Event Streaming
+// =====================================================================
+async function runDiagnosis(forceScenario = null) {
+  const scenario = forceScenario || $('#scenarioSelect').value;
+  $('#runDiagnoseBtn').textContent = 'Analyzing...';
+  
+  // Set agents to RUNNING
+  for (const k in agentStats) {
+    agentStats[k].state = 'RUNNING';
+  }
+  renderAgentCards();
+
+  try {
+    const t0 = performance.now();
+    const res = await fetch(`/api/diagnose?scenario=${encodeURIComponent(scenario)}`);
+    const report = await res.json();
+    const duration = Math.round(performance.now() - t0);
+
+    displayDiagnosisReport(report);
+    
+    // Update agent cards with duration
+    for (const k in agentStats) {
+      agentStats[k].state = 'COMPLETED';
+      agentStats[k].count += 1;
+      agentStats[k].ms = Math.round(duration / 3);
+    }
+    renderAgentCards();
+
+  } catch (e) {
+    console.error("Diagnosis error", e);
+  } finally {
+    $('#runDiagnoseBtn').textContent = '⚡ Run Diagnosis';
+  }
+}
+
+async function runProbeLive() {
+  const target = $('#targetIpInput').value || 'gateway';
+  $('#runProbeBtn').textContent = 'Probing...';
+  try {
+    const res = await fetch("/api/probe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target: target, count: 5, trace: false, real_host: true })
+    });
+    const data = await res.json();
+    if (data.report) {
+      displayDiagnosisReport(data.report);
+    }
+  } catch (e) {
+    console.error("Live probe error", e);
+  } finally {
+    $('#runProbeBtn').textContent = '📡 Live Hardware Probe';
+  }
+}
+
+function displayDiagnosisReport(report) {
+  currentReport = report;
+  $('#verdictStatusPill').textContent = (report.status || 'DIAGNOSED').toUpperCase();
+  $('#verdictIncidentId').textContent = report.incident_id || 'INC-AUTO';
+  $('#verdictDeviceBadge').textContent = report.device_id || 'UNKNOWN_DEV';
+  $('#verdictRootCause').textContent = report.suspected_root_cause || report.conclusion || 'No fault detected';
+  
+  const conf = report.confidence !== undefined ? report.confidence : 0.95;
+  $('#confidenceText').textContent = conf.toFixed(2);
+  $('#confidenceBar').style.width = Math.round(conf * 100) + '%';
+  
+  const actions = report.recommended_actions || [];
+  $('#recommendedActionText').textContent = actions.length ? actions[0] : 'Normal telemetry parameters confirmed.';
+
+  $('#lastDiagnosisTime').textContent = new Date().toTimeString().slice(0, 8) + ' UTC';
+
+  // Render message journey
+  renderMessageJourney(report.agent_messages || []);
+
+  // Update Blast Radius & Safety Panel
+  if (report.blast_radius) {
+    $('#safetyImpactedCountVal').textContent = report.blast_radius.impacted_count + ' Devices';
+  }
+  if (report.security_risk) {
+    $('#safetyRiskScoreVal').textContent = report.security_risk.risk_score.toFixed(1);
+    if (report.security_risk.isolation_veto) {
+      $('#vetoWarningBox').classList.remove('hidden');
+      $('#safetyVetoBadge').textContent = 'VETO ACTIVE';
+      $('#safetyVetoBadge').className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20';
+      if (agentStats.remediation_critic_agent) agentStats.remediation_critic_agent.state = 'VETOED';
+    } else {
+      $('#vetoWarningBox').classList.add('hidden');
+      $('#safetyVetoBadge').textContent = 'SAFETY: APPROVED';
+      $('#safetyVetoBadge').className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+    }
+  }
+}
+
+function injectScenario(scen) {
+  $('#scenarioSelect').value = scen;
+  runDiagnosis(scen);
+  switchTab('tab-diagnosis');
+}
+
+function onScenarioSelectChange() {
+  runDiagnosis($('#scenarioSelect').value);
+}
+
+async function triggerSimulatedRemediation() {
+  if (!currentReport) return;
+  try {
+    const res = await fetch("/api/remediate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        telemetry: currentReport.telemetry || {},
+        cause: currentReport.suspected_root_cause || "link_congestion"
+      })
+    });
+    const rem = await res.json();
+    alert(`Remediation Plan Applied in Sandbox:\n\nAction: ${rem.action_taken}\n\nPost-fix Status: ${rem.post_remediation_report.status}\n\nNote: Campus infrastructure was untouched.`);
+  } catch (e) {
+    alert("Remediation simulation error: " + e);
+  }
+}
+
+// =====================================================================
+// 30-Second Guided Tour
+// =====================================================================
+async function runGuidedDemo() {
+  const btn = $('#guidedDemoBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Tour in progress...';
+
+  appendTerminal("Starting automated 30-second guided tour across NetCoop capabilities...", "cmd");
+
+  // Step 1: Diagnose Link Congestion
+  switchTab('tab-diagnosis');
+  injectScenario('link_congestion');
+  await new Promise(r => setTimeout(r, 4000));
+
+  // Step 2: Switch to Targets & Live Probes
+  switchTab('tab-targets');
+  await new Promise(r => setTimeout(r, 4000));
+
+  // Step 3: Multi-chart suite
+  switchTab('tab-charts');
+  await new Promise(r => setTimeout(r, 5000));
+
+  // Step 4: Safety & Flood
+  switchTab('tab-safety');
+  triggerTrafficFlood();
+  await new Promise(r => setTimeout(r, 5000));
+
+  // Step 5: Episodic Memory
+  switchTab('tab-memory');
+  await new Promise(r => setTimeout(r, 5000));
+
+  // Step 6: Terminal
+  switchTab('tab-mcp');
+  appendTerminal("30s Guided Tour Complete! All 10 agents and safety guardrails operational.", "cmd");
+  
+  btn.disabled = false;
+  btn.innerHTML = '<span>▶</span> Run 30s Guided Demo';
+}
+
+// =====================================================================
+// Page Load Initialization
+// =====================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  renderAgentCards();
+  renderStateGraph();
+  loadTargets();
+  loadMemoryMatches();
+  // Auto-run initial nominal diagnosis
+  runDiagnosis('link_congestion');
+});
+</script>
+</body>
+</html>

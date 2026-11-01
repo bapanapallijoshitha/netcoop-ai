@@ -1,0 +1,19 @@
+services:
+  netcoop-ai:
+    build: .
+    container_name: netcoop-ai
+    ports:
+      - "8000:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - NETCOOP_SECRET=campus_secret_key_2026
+    volumes:
+      - ./logs:/app/logs
+      - ./samples:/app/samples:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/protocol')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped

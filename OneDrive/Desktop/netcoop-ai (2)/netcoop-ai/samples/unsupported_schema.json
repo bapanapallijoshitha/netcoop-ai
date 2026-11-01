@@ -1,0 +1,6 @@
+{
+  "schema_version": "2.5",
+  "incident_id": "INC-1007",
+  "device_id": "X",
+  "latency_ms": 50
+}

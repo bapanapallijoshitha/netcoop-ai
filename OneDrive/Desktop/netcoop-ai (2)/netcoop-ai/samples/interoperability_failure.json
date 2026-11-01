@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1005",
+  "device_id": "HOSTEL_CORE_SW_01",
+  "latency": 0.28,
+  "unit": "seconds",
+  "jitter_s": 0.045,
+  "loss_pct": "8",
+  "util_pct": 94,
+  "cpu": 65,
+  "mem": 70,
+  "drops": 160,
+  "errors": 5
+}

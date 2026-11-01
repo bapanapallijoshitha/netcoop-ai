@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1020",
+  "device_id": "DEPT_SW_01",
+  "topology": "core->dept",
+  "latency_ms": 30,
+  "packet_loss_pct": 0.2
+}

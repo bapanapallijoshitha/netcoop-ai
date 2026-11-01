@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1016",
+  "device_id": "HOSTEL_CORE_SW_01",
+  "latency_ms": 40,
+  "jitter_ms": 6,
+  "packet_loss_pct": 0.3,
+  "link_utilization_pct": 90,
+  "cpu_utilization_pct": 40,
+  "memory_utilization_pct": 50,
+  "queue_drops": 150,
+  "interface_errors": 1,
+  "dns_failures_pct": 40
+}

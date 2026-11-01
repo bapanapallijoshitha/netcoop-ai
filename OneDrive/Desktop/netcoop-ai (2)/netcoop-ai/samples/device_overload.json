@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1014",
+  "device_id": "DEPT_SW_01",
+  "latency_ms": 130,
+  "jitter_ms": 15,
+  "packet_loss_pct": 1.5,
+  "link_utilization_pct": 45,
+  "cpu_utilization_pct": 97,
+  "memory_utilization_pct": 92,
+  "queue_drops": 12,
+  "interface_errors": 2
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "0.9",
+  "id": "INC-1008",
+  "device": "HOSTEL_CORE_SW_01",
+  "metrics": {
+    "latency": 0.28,
+    "jitter": 0.045,
+    "loss_pct": 8,
+    "util_pct": 94,
+    "cpu": 65,
+    "mem": 70,
+    "drops": 160,
+    "errors": 5
+  }
+}

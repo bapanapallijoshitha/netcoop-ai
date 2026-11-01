@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1013",
+  "latency_ms": "n/a",
+  "packet_loss_pct": 140,
+  "link_utilization_pct": "94%"
+}

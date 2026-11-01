@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1002",
+  "device_id": "HOSTEL_AP_01",
+  "latency_ms": 160,
+  "jitter_ms": 50,
+  "packet_loss_pct": 3,
+  "link_utilization_pct": 30,
+  "cpu_utilization_pct": 40,
+  "memory_utilization_pct": 50,
+  "queue_drops": 4,
+  "interface_errors": 3,
+  "wifi_signal_dbm": -82,
+  "retransmission_pct": 18
+}

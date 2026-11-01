@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1018",
+  "device_id": "LAB_SYS_01",
+  "samples": [
+    {
+      "device_status": "up",
+      "latency_ms": 30,
+      "packet_loss_pct": 0.5,
+      "interface_errors": 12,
+      "link_utilization_pct": 30,
+      "cpu_utilization_pct": 30,
+      "memory_utilization_pct": 40,
+      "queue_drops": 2,
+      "jitter_ms": 4
+    },
+    {
+      "device_status": "down",
+      "latency_ms": 400,
+      "packet_loss_pct": 60,
+      "interface_errors": 35,
+      "link_utilization_pct": 5,
+      "cpu_utilization_pct": 30,
+      "memory_utilization_pct": 40,
+      "queue_drops": 2,
+      "jitter_ms": 40
+    },
+    {
+      "device_status": "up",
+      "latency_ms": 45,
+      "packet_loss_pct": 3,
+      "interface_errors": 50,
+      "link_utilization_pct": 30,
+      "cpu_utilization_pct": 30,
+      "memory_utilization_pct": 40,
+      "queue_drops": 2,
+      "jitter_ms": 12
+    },
+    {
+      "device_status": "down",
+      "latency_ms": 380,
+      "packet_loss_pct": 55,
+      "interface_errors": 70,
+      "link_utilization_pct": 5,
+      "cpu_utilization_pct": 30,
+      "memory_utilization_pct": 40,
+      "queue_drops": 2,
+      "jitter_ms": 38
+    },
+    {
+      "device_status": "up",
+      "latency_ms": 60,
+      "packet_loss_pct": 4,
+      "interface_errors": 85,
+      "link_utilization_pct": 30,
+      "cpu_utilization_pct": 30,
+      "memory_utilization_pct": 40,
+      "queue_drops": 2,
+      "jitter_ms": 15
+    }
+  ]
+}

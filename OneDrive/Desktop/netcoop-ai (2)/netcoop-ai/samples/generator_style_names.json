@@ -1,0 +1,13 @@
+{
+  "Incident ID": "INC-1021",
+  "Device": "HOSTEL_CORE_SW_01",
+  "Latency (ms)": 280,
+  "Jitter (ms)": 45,
+  "Packet Loss %": 8,
+  "Link Utilization %": 94,
+  "CPU Usage %": 65,
+  "Memory Usage %": 70,
+  "Queue Drops": 160,
+  "Interface Errors": 5,
+  "Status": "up"
+}

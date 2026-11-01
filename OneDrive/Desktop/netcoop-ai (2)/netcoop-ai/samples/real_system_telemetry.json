@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "REAL-20261031-234626",
+  "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+  "timestamp": "2026-10-31T23:46:26.159721+00:00",
+  "latency_ms": 199.0,
+  "jitter_ms": 62.2,
+  "packet_loss_pct": 0.0,
+  "link_utilization_pct": 0.1,
+  "cpu_utilization_pct": 10.8,
+  "memory_utilization_pct": 65.6,
+  "queue_drops": 0,
+  "interface_errors": 0,
+  "dns_failures_pct": 0.0,
+  "dhcp_failures_pct": 0.0,
+  "throughput_mbps": 0.0,
+  "bandwidth_mbps": 560.0,
+  "data_origin": "real_system_hardware",
+  "device_status": "up",
+  "topology": {
+    "gateway_10.10.98.1": [
+      "LAPTOP-O2P7G70E_Wi-Fi"
+    ]
+  },
+  "wifi_signal_dbm": -59.0,
+  "retransmission_pct": 0.5,
+  "ssid": "GHR-WIFI",
+  "bssid": "82:f1:7e:30:a6:7d",
+  "channel": 153
+}

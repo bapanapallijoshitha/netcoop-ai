@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1015",
+  "device_id": "HOSTEL_CORE_SW_01",
+  "device_status": "down",
+  "latency_ms": 900,
+  "packet_loss_pct": 100,
+  "link_utilization_pct": 0
+}

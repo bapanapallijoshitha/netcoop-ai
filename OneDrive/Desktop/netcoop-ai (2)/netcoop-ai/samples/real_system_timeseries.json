@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "REAL-20261031-234629",
+  "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+  "data_origin": "real_system_timeseries",
+  "samples": [
+    {
+      "schema_version": "1.0",
+      "incident_id": "REAL-20261031-234629",
+      "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+      "timestamp": "2026-10-31T23:46:29.542174+00:00",
+      "latency_ms": 366.5,
+      "jitter_ms": 70.0,
+      "packet_loss_pct": 0.0,
+      "link_utilization_pct": 0.1,
+      "cpu_utilization_pct": 33.0,
+      "memory_utilization_pct": 65.7,
+      "queue_drops": 0,
+      "interface_errors": 0,
+      "dns_failures_pct": 0.0,
+      "dhcp_failures_pct": 0.0,
+      "throughput_mbps": 0.002,
+      "bandwidth_mbps": 560.0,
+      "data_origin": "real_system_hardware",
+      "device_status": "up",
+      "topology": {
+        "gateway_10.10.98.1": [
+          "LAPTOP-O2P7G70E_Wi-Fi"
+        ]
+      },
+      "wifi_signal_dbm": -59.0,
+      "retransmission_pct": 0.5,
+      "ssid": "GHR-WIFI",
+      "bssid": "82:f1:7e:30:a6:7d",
+      "channel": 153
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "REAL-20261031-234633",
+      "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+      "timestamp": "2026-10-31T23:46:33.237012+00:00",
+      "latency_ms": 155.5,
+      "jitter_ms": 0.7,
+      "packet_loss_pct": 0.0,
+      "link_utilization_pct": 0.43,
+      "cpu_utilization_pct": 22.3,
+      "memory_utilization_pct": 65.6,
+      "queue_drops": 0,
+      "interface_errors": 0,
+      "dns_failures_pct": 0.0,
+      "dhcp_failures_pct": 0.0,
+      "throughput_mbps": 2.386,
+      "bandwidth_mbps": 560.0,
+      "data_origin": "real_system_hardware",
+      "device_status": "up",
+      "topology": {
+        "gateway_10.10.98.1": [
+          "LAPTOP-O2P7G70E_Wi-Fi"
+        ]
+      },
+      "wifi_signal_dbm": -59.0,
+      "retransmission_pct": 0.5,
+      "ssid": "GHR-WIFI",
+      "bssid": "82:f1:7e:30:a6:7d",
+      "channel": 153
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "REAL-20261031-234636",
+      "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+      "timestamp": "2026-10-31T23:46:36.920134+00:00",
+      "latency_ms": 205.5,
+      "jitter_ms": 60.1,
+      "packet_loss_pct": 0.0,
+      "link_utilization_pct": 0.1,
+      "cpu_utilization_pct": 21.7,
+      "memory_utilization_pct": 65.6,
+      "queue_drops": 0,
+      "interface_errors": 0,
+      "dns_failures_pct": 0.0,
+      "dhcp_failures_pct": 0.0,
+      "throughput_mbps": 0.0,
+      "bandwidth_mbps": 596.0,
+      "data_origin": "real_system_hardware",
+      "device_status": "up",
+      "topology": {
+        "gateway_10.10.98.1": [
+          "LAPTOP-O2P7G70E_Wi-Fi"
+        ]
+      },
+      "wifi_signal_dbm": -59.0,
+      "retransmission_pct": 0.5,
+      "ssid": "GHR-WIFI",
+      "bssid": "82:f1:7e:30:a6:7d",
+      "channel": 153
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "REAL-20261031-234640",
+      "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+      "timestamp": "2026-10-31T23:46:40.839706+00:00",
+      "latency_ms": 266.5,
+      "jitter_ms": 139.3,
+      "packet_loss_pct": 0.0,
+      "link_utilization_pct": 0.1,
+      "cpu_utilization_pct": 4.1,
+      "memory_utilization_pct": 65.4,
+      "queue_drops": 0,
+      "interface_errors": 0,
+      "dns_failures_pct": 0.0,
+      "dhcp_failures_pct": 0.0,
+      "throughput_mbps": 0.116,
+      "bandwidth_mbps": 596.0,
+      "data_origin": "real_system_hardware",
+      "device_status": "up",
+      "topology": {
+        "gateway_10.10.98.1": [
+          "LAPTOP-O2P7G70E_Wi-Fi"
+        ]
+      },
+      "wifi_signal_dbm": -59.0,
+      "retransmission_pct": 0.5,
+      "ssid": "GHR-WIFI",
+      "bssid": "82:f1:7e:30:a6:7d",
+      "channel": 153
+    },
+    {
+      "schema_version": "1.0",
+      "incident_id": "REAL-20261031-234644",
+      "device_id": "LAPTOP-O2P7G70E_Wi-Fi",
+      "timestamp": "2026-10-31T23:46:44.588099+00:00",
+      "latency_ms": 222.5,
+      "jitter_ms": 95.5,
+      "packet_loss_pct": 0.0,
+      "link_utilization_pct": 0.1,
+      "cpu_utilization_pct": 29.9,
+      "memory_utilization_pct": 65.7,
+      "queue_drops": 0,
+      "interface_errors": 0,
+      "dns_failures_pct": 0.0,
+      "dhcp_failures_pct": 0.0,
+      "throughput_mbps": 0.0,
+      "bandwidth_mbps": 596.0,
+      "data_origin": "real_system_hardware",
+      "device_status": "up",
+      "topology": {
+        "gateway_10.10.98.1": [
+          "LAPTOP-O2P7G70E_Wi-Fi"
+        ]
+      },
+      "wifi_signal_dbm": -59.0,
+      "retransmission_pct": 0.5,
+      "ssid": "GHR-WIFI",
+      "bssid": "82:f1:7e:30:a6:7d",
+      "channel": 153
+    }
+  ]
+}

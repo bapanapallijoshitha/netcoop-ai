@@ -4,7 +4,7 @@ Finds the likely cause of a network fault and explains why. Built for TechZephyr
 
 Separate agents check telemetry, infrastructure and connectivity, plus an episodic memory search over past incidents. A correlation step combines their findings and can answer `inconclusive` when evidence is weak or near-tied. Fixes are only simulated; nothing changes on a real network.
 
-No external API keys are required.
+No external API keys are required. Message signing is off unless `NETCOOP_SECRET` is set.
 
 ## Run
 
@@ -20,25 +20,25 @@ Other entry points seen in the repo:
 - `python demo.py` runs a 5-part walkthrough (link congestion, legacy schema 0.9 adaptation, conflict resolution, live host/gateway telemetry, simulated remediation).
 - `python -m backend.mcp_server` starts the MCP stdio server.
 - `python external_agent.py` runs a standalone external agent client.
-- `docker compose up --build` builds and starts the container (`docker-compose.yml` sets a placeholder `NETCOOP_SECRET`; replace it before any shared deployment).
+- `docker compose up --build` builds and starts the container (`NETCOOP_SECRET` defaults to empty unless set in your environment).
 
 ## Tests and synthetic benchmark
 
 ```bash
 python -m pytest -q
-python benchmark.py --hard --runs 40
+python benchmark.py --hard --runs 40 --seed 42
 ```
 
 Last run on this repo:
 
-- `python -m pytest -q`: 258 passed (2 deprecation warnings).
-- `python demo.py`: 5/5 checks passed.
-- `python benchmark.py --hard --runs 40` (synthetic scenarios with random noise and dropped fields, 280 runs per tier):
-  - Moderate noise (+/-30%, no drops): 100.0% (280/280), mean confidence correct 0.867, wrong 0.000
-  - High noise (+/-50%, no drops): 97.1% (272/280), mean confidence correct 0.851, wrong 0.476
-  - Severe stress (+/-40% noise, 20% fields dropped): 93.2% (261/280), mean confidence correct 0.829, wrong 0.462 (14 of 19 non-matches returned `inconclusive`)
+- `python -m pytest -q`: 259 passed (2 deprecation warnings).
+- `python demo.py`: 4/5 passed, 1 warning (step 4 prints `WARN` when the gateway ping is unreachable offline).
+- `python benchmark.py --hard --runs 40 --seed 42` (synthetic scenarios with random noise and dropped fields, 280 runs per tier):
+  - Moderate noise (+/-30%, no drops): 100.0% (280/280), mean confidence correct 0.863, wrong 0.000
+  - High noise (+/-50%, no drops): 97.1% (272/280), mean confidence correct 0.855, wrong 0.472
+  - Severe stress (+/-40% noise, 20% fields dropped): 92.1% (258/280), mean confidence correct 0.825, wrong 0.476 (15 of 22 non-matches returned `inconclusive`)
 
-These numbers are on synthetic data only and vary slightly across runs because noise and dropouts are random. Results on real networks are unknown. See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the confusion matrix.
+These numbers are on synthetic data only (reproducible with `--seed 42`; omitting `--seed` produces slightly different results). Results on real networks are unknown. See [docs/BENCHMARK.md](docs/BENCHMARK.md) for the confusion matrix.
 
 ## Main API routes
 

@@ -161,9 +161,14 @@ def run_single_tier(runs_per_scenario: int, noise: float, drop_prob: float, tier
 
 
 def run_benchmark(runs_per_scenario: int = 40, noise: float = 0.40, drop_prob: float = 0.20,
-                  all_tiers: bool = False, save_path: str = None) -> Dict[str, Any]:
+                  all_tiers: bool = False, save_path: str = None, seed: int = None) -> Dict[str, Any]:
+    if seed is not None:
+        random.seed(seed)
+
     print("\n" + "=" * 68)
     print(f"       NetCoop AI Benchmark & Uncertainty Calibration Suite")
+    if seed is not None:
+        print(f"       Random Seed: {seed}")
     print("=" * 68 + "\n")
 
     if all_tiers:
@@ -232,9 +237,10 @@ def run_benchmark(runs_per_scenario: int = 40, noise: float = 0.40, drop_prob: f
     print(f"    rather than making a confident false diagnosis.\n")
 
     # Generate Markdown documentation report
+    seed_note = f" (seed `{seed}`)" if seed is not None else ""
     md = f"""# NetCoop AI: Empirical Benchmark & Accuracy Report
 
-Evaluated across **{runs_per_scenario * len(SCENARIO_KEYS)} randomized test runs per tier** across all {len(SCENARIO_KEYS)} core hackathon scenarios.
+Evaluated across **{runs_per_scenario * len(SCENARIO_KEYS)} randomized test runs per tier** across all {len(SCENARIO_KEYS)} core hackathon scenarios{seed_note}.
 Realistic multiplicative Gaussian/uniform noise (±30% to ±50%) and **20% random sensor field dropouts** were applied to test real-world robustness.
 
 ### Multi-Tier Noise & Robustness Evaluation
@@ -281,6 +287,7 @@ if __name__ == "__main__":
     parser.add_argument("--hard", action="store_true", help="Run severe stress test (+/-40 percent noise, 20 percent drops)")
     parser.add_argument("--all-tiers", action="store_true", default=True, help="Run comparison across all noise tiers (+/-30 percent, +/-50 percent, +/-40 percent + drop)")
     parser.add_argument("--quick", action="store_true", help="Run only single severe stress tier")
+    parser.add_argument("--seed", type=int, default=None, help="Random seed for reproducible synthetic runs")
     parser.add_argument("--save", type=str, default="docs/BENCHMARK.md", help="Path to save markdown report")
     args = parser.parse_args()
 
@@ -288,4 +295,4 @@ if __name__ == "__main__":
     d = 0.20 if args.hard else args.drop
     all_tiers_mode = not args.quick
 
-    run_benchmark(runs_per_scenario=args.runs, noise=n, drop_prob=d, all_tiers=all_tiers_mode, save_path=args.save)
+    run_benchmark(runs_per_scenario=args.runs, noise=n, drop_prob=d, all_tiers=all_tiers_mode, save_path=args.save, seed=args.seed)

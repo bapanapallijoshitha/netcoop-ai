@@ -6,7 +6,7 @@ services:
       - "8000:8000"
     environment:
       - PYTHONUNBUFFERED=1
-      - NETCOOP_SECRET=campus_secret_key_2026
+      - NETCOOP_SECRET=${NETCOOP_SECRET:-}
     volumes:
       - ./logs:/app/logs
       - ./samples:/app/samples:ro

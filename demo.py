@@ -56,8 +56,8 @@ def demo():
           all(k in rep for k in ["incident_id", "status", "suspected_root_cause", "confidence",
                                  "affected_devices", "supporting_evidence", "alternative_causes",
                                  "recommended_actions", "evidence_sources", "limitations"]))
-    checks_passed.append(("Core Multi-Agent Diagnosis (10/10 Report Fields)", c1))
-    print(f"  --> Verification: {'[PASS]' if c1 else '[FAIL]'}")
+    checks_passed.append(("Core Multi-Agent Diagnosis (10/10 Report Fields)", "PASS" if c1 else "FAIL"))
+    print(f"  --> Verification: [{'PASS' if c1 else 'FAIL'}]")
 
     # -------------------------------------------------------------------------
     # PART 2: Protocol Interoperability & Self-Healing Legacy Schema
@@ -71,14 +71,16 @@ def demo():
     schema_trans = norm.get("schema", {})
     print(f"\n[Normalizer Adaptation]")
     print(f"  Schema Conversion: {schema_trans.get('detected')} -> {schema_trans.get('target')} (adapted: {schema_trans.get('adapted')})")
-    print(f"  Unit Converted:    latency {legacy['metrics']['latency']}s -> {rep_legacy['supporting_evidence'][0]['value']}ms")
+    latency_ev = next((e for e in rep_legacy["supporting_evidence"] if e.get("metric") == "latency_ms"), None)
+    latency_val = latency_ev["value"] if latency_ev else "N/A"
+    print(f"  Unit Converted:    latency {legacy['metrics']['latency']}s -> {latency_val}ms")
     print(f"  Diagnosis Result:  {rep_legacy['suspected_root_cause']} (Confidence: {rep_legacy['confidence']:.2f})")
 
     c2 = (schema_trans.get("detected") == "0.9" and
           schema_trans.get("target") == "1.0" and
           "congestion" in (rep_legacy.get("suspected_root_cause") or "").lower())
-    checks_passed.append(("Legacy Schema 0.9 Self-Healing Adaptation", c2))
-    print(f"  --> Verification: {'[PASS]' if c2 else '[FAIL]'}")
+    checks_passed.append(("Legacy Schema 0.9 Self-Healing Adaptation", "PASS" if c2 else "FAIL"))
+    print(f"  --> Verification: [{'PASS' if c2 else 'FAIL'}]")
 
     # -------------------------------------------------------------------------
     # PART 3: Conflict Resolution & Tie-Breaking
@@ -101,8 +103,8 @@ def demo():
           cr.get("runner_up") is not None and
           cr.get("margin") is not None and
           rep_conf["confidence"] < rep["confidence"])
-    checks_passed.append(("Conflict Resolution & Uncertainty Penalization", c3))
-    print(f"  --> Verification: {'[PASS]' if c3 else '[FAIL]'}")
+    checks_passed.append(("Conflict Resolution & Uncertainty Penalization", "PASS" if c3 else "FAIL"))
+    print(f"  --> Verification: [{'PASS' if c3 else 'FAIL'}]")
 
     # -------------------------------------------------------------------------
     # PART 4: Real Hardware & Live Network Telemetry
@@ -118,12 +120,22 @@ def demo():
         rep_real = diagnose_sync(real_data)
         print(f"  - Real Diagnosis:  {rep_real['status']} -> {rep_real.get('suspected_root_cause') or rep_real.get('conclusion')} (Conf: {rep_real['confidence']:.2f})")
         c4 = (isinstance(real_data, dict) and "cpu_utilization_pct" in real_data and rep_real["status"] in ("diagnosed", "no_fault_detected", "partial_diagnosis", "inconclusive"))
+        ping_unreachable = float(real_data.get("packet_loss_pct", 0.0)) >= 100.0
     except Exception as exc:
         print(f"  [Real collection fallback]: {exc}")
         c4 = False
+        ping_unreachable = False
 
-    checks_passed.append(("Live Physical Host & Network Telemetry Probing", c4))
-    print(f"  --> Verification: {'[PASS]' if c4 else '[FAIL]'}")
+    if not c4:
+        c4_status = "FAIL"
+    elif ping_unreachable:
+        c4_status = "WARN"
+        print("  [Note: Gateway ping was unreachable (100% packet loss); host metrics collected]")
+    else:
+        c4_status = "PASS"
+
+    checks_passed.append(("Live Physical Host & Network Telemetry Probing", c4_status))
+    print(f"  --> Verification: [{c4_status}]")
 
     # -------------------------------------------------------------------------
     # PART 5: Automated Remediation Simulation (Option A)
@@ -152,25 +164,29 @@ def demo():
     c5 = ("remediated" in rem["status"] and
           len(rem["steps_executed"]) >= 2 and
           post_rep["status"] == "no_fault_detected")
-    checks_passed.append(("Simulated Remediation Plan & Post-Fix Re-Diagnosis", c5))
-    print(f"  --> Verification: {'[PASS]' if c5 else '[FAIL]'}")
+    checks_passed.append(("Simulated Remediation Plan & Post-Fix Re-Diagnosis", "PASS" if c5 else "FAIL"))
+    print(f"  --> Verification: [{'PASS' if c5 else 'FAIL'}]")
 
     # -------------------------------------------------------------------------
     # Summary & Programmatic Verification
     # -------------------------------------------------------------------------
     total_checks = len(checks_passed)
-    passed_count = sum(1 for _, ok in checks_passed if ok)
+    passed_count = sum(1 for _, status in checks_passed if status == "PASS")
+    warn_count = sum(1 for _, status in checks_passed if status == "WARN")
+    failed_count = sum(1 for _, status in checks_passed if status == "FAIL")
 
     print("\n" + "-" * 68)
     print(" Capability Verification Summary:")
-    for name, ok in checks_passed:
-        print(f"   [{'PASS' if ok else 'FAIL'}] {name}")
+    for name, status in checks_passed:
+        print(f"   [{status}] {name}")
     print("-" * 68)
 
-    if passed_count == total_checks:
+    if failed_count == 0 and warn_count == 0:
         print_banner(f"DEMO COMPLETE: All {total_checks} Capabilities Programmatically Verified ({passed_count}/{total_checks})")
+    elif failed_count == 0:
+        print_banner(f"DEMO COMPLETE WITH WARNINGS: {passed_count}/{total_checks} Passed, {warn_count} Warning")
     else:
-        print_banner(f"DEMO INCOMPLETE: {passed_count}/{total_checks} Checks Passed")
+        print_banner(f"DEMO INCOMPLETE: {passed_count}/{total_checks} Passed, {warn_count} Warning, {failed_count} Failed")
         sys.exit(1)
 
 

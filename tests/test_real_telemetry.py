@@ -109,6 +109,28 @@ def test_cli_real_flags(tmp_path):
     assert "cpu_utilization_pct" in saved
 
 
+def test_collect_real_telemetry_gateway_alias(monkeypatch):
+    import backend.services.real_telemetry as rt
+
+    seen_targets = []
+
+    def fake_ping(target_ip, count=5, timeout=1.0):
+        seen_targets.append(target_ip)
+        return {"latency_ms": 5.0, "jitter_ms": 0.5, "packet_loss_pct": 0.0}
+
+    monkeypatch.setattr(rt, "get_default_gateway_ip", lambda: "10.0.0.1")
+    monkeypatch.setattr(rt, "measure_gateway_ping", fake_ping)
+
+    t_alias = collect_real_telemetry(target_host="gateway", ping_count=1, nic_sample_duration=0.05)
+    t_none = collect_real_telemetry(target_host=None, ping_count=1, nic_sample_duration=0.05)
+    t_explicit = collect_real_telemetry(target_host="127.0.0.1", ping_count=1, nic_sample_duration=0.05)
+
+    assert seen_targets == ["10.0.0.1", "10.0.0.1", "127.0.0.1"]
+    assert any(k == "gateway_10.0.0.1" for k in t_alias["topology"])
+    assert any(k == "gateway_10.0.0.1" for k in t_none["topology"])
+    assert any(k == "gateway_127.0.0.1" for k in t_explicit["topology"])
+
+
 def test_cli_interactive(monkeypatch, capsys):
     from backend.cli import main
     inputs = iter(["127.0.0.1", "2", "", "y"])

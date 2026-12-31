@@ -167,7 +167,10 @@ def collect_real_telemetry(
 ) -> Dict[str, Any]:
     """Collects an authentic telemetry snapshot from the local system and network."""
     hostname = socket.gethostname() or "LOCAL_HOST"
-    gw_ip = target_host or get_default_gateway_ip() or "192.168.1.1"
+    if not target_host or target_host.strip().lower() == "gateway":
+        gw_ip = get_default_gateway_ip() or "192.168.1.1"
+    else:
+        gw_ip = target_host
 
     # 1. System CPU & Memory
     if psutil:
